@@ -1,0 +1,371 @@
+{
+  "name": "Job tracker",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={\n  \"analysis_instructions\": {\n    \"purpose\": \"Identify and extract details ONLY for emails where I sent a job application (outgoing). Return nothing for other email types.\",\n    \"criteria\": {\n      \"is_job_application\": {\n        \"sender_check\": \"I am the sender\",\n        \"content_indicators\": [\n          \"application-related verbs: apply, submitted, applying\",\n          \"references to attachments: resume, CV, cover letter\",\n          \"position-specific language: role, position, opportunity\",\n          \"self-identification: 'I am', 'my application', 'my qualifications'\"\n        ]\n      }\n    },\n    \"extraction_rules\": {\n      \"Company Name\": \"Extract from email body > salutation or 'hiring team' reference. Fallback: domain from recipient email\",\n      \"Job Title\": \"Extract from subject line pattern: 'Application for [X]' or body section with role description\",\n      \"Status\": \"Always 'APPLIED'\",\n      \"Application Date\": \"Use email send date (ISO format)\",\n      \"Important Dates\": \"Extract any mentioned deadlines/dates as JSON\",\n      \"Key Details\": {\n        \"location\": \"Extract from body text patterns: 'based in', 'location:', city/country names\",\n        \"skills\": \"List technical requirements from 'requirements' section\"\n      },\n      \"Summary\": \"50-word maximum from main body text\",\n      \"From\": \"Full sender email address\"\n    },\n    \"response_format\": {\n      \"required_columns\": [\n        \"Company Name\", \n        \"Job Title\", \n        \"Status\", \n        \"Application Date\",\n        \"Important Dates\",\n        \"Key Details\",\n        \"Summary\",\n        \"From\"\n      ],\n      \"output_instructions\": \"Return as pipe-delimited text line WITH HEADERS if job application. No response for other emails.\"\n    }\n  },\n  \"email_data\": {\n    \"sender\": \"{{ $json.from }}\",\n    \"subject\": \"{{ $json.subject }}\",\n    \"body\": \"{{ $json.snippet }}\",\n    \"date\": \"{{ $json.receivedAt }}\"\n  }\n}",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "41174c8a-6ac8-42bd-900e-ca15196600c5",
+      "name": "Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1080,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        280
+      ],
+      "id": "074db234-3614-414a-b292-60143a51d2b8",
+      "name": "DeepSeek Chat Model",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "f4XcRRsE3RwnWOLl",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        460,
+        40
+      ],
+      "id": "c0803e2c-d313-44a9-8fd8-c639d4019095",
+      "name": "Gmail",
+      "webhookId": "c0c0c54c-f6ac-462e-902f-f58fc68b5954",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "cLfk2IJJzMUbEvpK",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fd922211-801a-48f9-a9ae-30edc12a524f",
+              "leftValue": "={{ $json.Subject }}{{ $json.snippet }}",
+              "rightValue": "position",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "c70cf38b-0fdc-4ef4-aff3-182c41a02b09",
+              "leftValue": "={{ $json.Subject }}{{ $json.snippet }}",
+              "rightValue": "resume",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "9b3ed085-4efa-4572-b6db-e92bafc8a6c3",
+              "leftValue": "={{ $json.Subject }}{{ $json.snippet }}",
+              "rightValue": "rejection",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "3ea2c243-821f-45a6-977d-ca7f39bc6df0",
+              "leftValue": "={{ $json.Subject }}{{ $json.snippet }}",
+              "rightValue": "interview",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "bd34711a-c216-48a0-b704-1bbf018dc2c7",
+              "leftValue": "={{ $json.Subject }}{{ $json.snippet }}",
+              "rightValue": "application",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "2dc6e46c-bb29-4503-a3fd-ebdee8bbef8b",
+              "leftValue": "={{ $json.Subject }}{{ $json.snippet }}",
+              "rightValue": "job",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "0a400ded-b55f-454e-a378-8725dbe7f5a7",
+              "leftValue": "={{ $json.Subject }}{{ $json.snippet }}",
+              "rightValue": "thank you for your application",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        40
+      ],
+      "id": "407ae952-857a-4602-a709-dc936d15e6fa",
+      "name": "Filter"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        40
+      ],
+      "id": "8dfe4eaf-4cd9-4e42-99f8-abf6ef7bc72e",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Assuming the input is the array of emails\nconst emails = $input.all();\n\nconst output = emails.map(email => {\n    return {\n        snippet: email.json.snippet,\n        subject: email.json.Subject,\n        from: email.json.From,\n        receivedAt: new Date(parseInt(email.json.internalDate)).toISOString(), // Convert internalDate to readable format\n    };\n});\n\nreturn output;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        40
+      ],
+      "id": "e96dc233-4e1d-409e-9cc7-896e4cee3f18",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1IpF0MYu9_pENgMWoMfuXJbhqlw2-vZALiFhkZ8Ear8g",
+          "mode": "list",
+          "cachedResultName": "Job Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1IpF0MYu9_pENgMWoMfuXJbhqlw2-vZALiFhkZ8Ear8g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1IpF0MYu9_pENgMWoMfuXJbhqlw2-vZALiFhkZ8Ear8g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Company Name",
+              "displayName": "Company Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Title",
+              "displayName": "Job Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Application Date",
+              "displayName": "Application Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Important Dates",
+              "displayName": "Important Dates",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Key Details",
+              "displayName": "Key Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "From",
+              "displayName": "From",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        40
+      ],
+      "id": "230f2d21-9f38-427a-8bd1-1b0631d53edf",
+      "name": "Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "bZJogVyMrJ0XSqGL",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "DeepSeek Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agent": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "0737f958-dd0c-4a9d-9e5b-aa6f65e03bd0",
+  "meta": {
+    "templateId": "self-building-ai-agent",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "782fd9e1dfde19296cc4840d1c0c15c0ccf72f7f59493a6806edb1644cfd3b09"
+  },
+  "id": "h162ZQ29EEUzOhqO",
+  "tags": []
+}
